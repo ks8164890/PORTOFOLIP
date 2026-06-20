@@ -1,8 +1,13 @@
 "use client";
 
-import { motion } from "motion/react";
-import MountainLayer from "../visuals/MountainLayer";
-import ParticleCanvas from "../visuals/ParticleCanvas";
+import { motion, useScroll, useTransform, useMotionValueEvent } from "motion/react";
+import { useRef, useState, useEffect, Suspense } from "react";
+import dynamic from "next/dynamic";
+
+const LatticeScene = dynamic(
+  () => import("@/components/scenes/LatticeScene"),
+  { ssr: false }
+);
 
 const cards = [
   {
@@ -29,30 +34,55 @@ const item = {
   show: { opacity: 1, y: 0, transition: { duration: 0.5 } },
 };
 
+function GradientFallback() {
+  return (
+    <div
+      className="absolute inset-0"
+      style={{
+        background:
+          "radial-gradient(ellipse at 50% 60%, #081828 0%, #050d18 70%)",
+      }}
+    />
+  );
+}
+
 export default function Work() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const [progress, setProgress] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "end start"],
+  });
+
+  const sceneProgress = useTransform(scrollYProgress, [0.15, 0.85], [0, 1]);
+
+  useMotionValueEvent(sceneProgress, "change", (v) => {
+    setProgress(v);
+  });
+
+  useEffect(() => {
+    setReducedMotion(
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }, []);
+
   return (
     <section
+      ref={sectionRef}
       id="work"
       className="relative min-h-screen py-32 overflow-hidden bg-[#050d18]"
     >
-      <MountainLayer color="#081828" depth={0.3} opacity={0.5} pathIndex={2} />
-      <MountainLayer color="#0a2038" depth={0.6} opacity={0.3} pathIndex={0} />
-
-      {/* Glowing grid floor */}
-      <div className="absolute bottom-0 left-0 right-0 h-64 pointer-events-none">
-        <div
-          className="w-full h-full opacity-20"
-          style={{
-            background:
-              "linear-gradient(0deg, rgba(0,200,255,0.15) 1px, transparent 1px), linear-gradient(90deg, rgba(0,200,255,0.08) 1px, transparent 1px)",
-            backgroundSize: "80px 40px",
-            maskImage: "linear-gradient(to top, black 0%, transparent 100%)",
-            WebkitMaskImage: "linear-gradient(to top, black 0%, transparent 100%)",
-          }}
-        />
+      <div className="absolute inset-0">
+        {reducedMotion ? (
+          <GradientFallback />
+        ) : (
+          <Suspense fallback={<GradientFallback />}>
+            <LatticeScene progress={progress} />
+          </Suspense>
+        )}
       </div>
-
-      <ParticleCanvas count={20} color="rgba(100, 200, 255," />
 
       <motion.div
         className="relative z-10 max-w-5xl mx-auto px-6"
@@ -81,7 +111,9 @@ export default function Work() {
               variants={item}
               className="group bg-white/[0.03] backdrop-blur-sm border border-white/[0.06] rounded-2xl p-6 hover:border-cyan-400/30 transition-colors"
             >
-              <h3 className="text-white font-bold text-lg mb-4">{card.title}</h3>
+              <h3 className="text-white font-bold text-lg mb-4">
+                {card.title}
+              </h3>
               <ul className="space-y-2">
                 {card.items.map((it, j) => (
                   <li

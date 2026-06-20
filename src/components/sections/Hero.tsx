@@ -1,9 +1,13 @@
 "use client";
 
 import { motion } from "motion/react";
-import MountainLayer from "../visuals/MountainLayer";
-import GlowOrb from "../visuals/GlowOrb";
-import ParticleCanvas from "../visuals/ParticleCanvas";
+import dynamic from "next/dynamic";
+import { Suspense, useEffect, useState } from "react";
+
+const StarfieldScene = dynamic(
+  () => import("@/components/scenes/StarfieldScene"),
+  { ssr: false }
+);
 
 const container = {
   hidden: {},
@@ -15,18 +19,37 @@ const item = {
   show: { opacity: 1, y: 0, transition: { duration: 0.6 } },
 };
 
+function GradientFallback({ bg }: { bg: string }) {
+  return <div className="absolute inset-0" style={{ background: bg }} />;
+}
+
 export default function Hero() {
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    setReducedMotion(
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }, []);
+
   return (
     <section
       id="home"
       className="relative min-h-screen flex items-center justify-center overflow-hidden bg-[#050510]"
     >
-      <MountainLayer color="#0a1628" depth={0.3} opacity={0.6} pathIndex={0} />
-      <MountainLayer color="#0c1a2e" depth={0.5} opacity={0.4} pathIndex={1} />
-      <MountainLayer color="#0e2040" depth={0.8} opacity={0.3} pathIndex={2} />
-
-      <GlowOrb color="rgba(0, 200, 255, 0.15)" size={500} top="30%" left="50%" blur={100} />
-      <ParticleCanvas count={35} color="rgba(150, 220, 255," />
+      <div className="absolute inset-0">
+        {reducedMotion ? (
+          <GradientFallback bg="radial-gradient(ellipse at 50% 30%, #0a2040 0%, #050510 70%)" />
+        ) : (
+          <Suspense
+            fallback={
+              <GradientFallback bg="radial-gradient(ellipse at 50% 30%, #0a2040 0%, #050510 70%)" />
+            }
+          >
+            <StarfieldScene />
+          </Suspense>
+        )}
+      </div>
 
       <motion.div
         className="relative z-10 text-center px-6 max-w-3xl"

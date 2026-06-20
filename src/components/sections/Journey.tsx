@@ -1,10 +1,13 @@
 "use client";
 
-import { motion, useInView } from "motion/react";
-import { useRef, useEffect, useState } from "react";
-import MountainLayer from "../visuals/MountainLayer";
-import GlowOrb from "../visuals/GlowOrb";
-import ParticleCanvas from "../visuals/ParticleCanvas";
+import { motion, useInView, useScroll, useTransform, useMotionValueEvent } from "motion/react";
+import { useRef, useEffect, useState, Suspense } from "react";
+import dynamic from "next/dynamic";
+
+const PortalScene = dynamic(
+  () => import("@/components/scenes/PortalScene"),
+  { ssr: false }
+);
 
 const milestones = [
   {
@@ -64,18 +67,55 @@ const item = {
   show: { opacity: 1, y: 0, transition: { duration: 0.5 } },
 };
 
+function GradientFallback() {
+  return (
+    <div
+      className="absolute inset-0"
+      style={{
+        background:
+          "radial-gradient(ellipse at 50% 50%, #200d40 0%, #0a0515 70%)",
+      }}
+    />
+  );
+}
+
 export default function Journey() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const [progress, setProgress] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "end start"],
+  });
+
+  const sceneProgress = useTransform(scrollYProgress, [0.1, 0.9], [0, 1]);
+
+  useMotionValueEvent(sceneProgress, "change", (v) => {
+    setProgress(v);
+  });
+
+  useEffect(() => {
+    setReducedMotion(
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }, []);
+
   return (
     <section
+      ref={sectionRef}
       id="journey"
       className="relative min-h-screen py-32 overflow-hidden bg-[#0a0515]"
     >
-      <MountainLayer color="#1a0a30" depth={0.3} opacity={0.5} pathIndex={1} />
-      <MountainLayer color="#200d40" depth={0.6} opacity={0.35} pathIndex={2} />
-      <MountainLayer color="#2a1050" depth={0.9} opacity={0.25} pathIndex={0} />
-
-      <GlowOrb color="rgba(180, 50, 255, 0.12)" size={500} top="50%" left="50%" blur={100} />
-      <ParticleCanvas count={30} color="rgba(200, 150, 255," />
+      <div className="absolute inset-0">
+        {reducedMotion ? (
+          <GradientFallback />
+        ) : (
+          <Suspense fallback={<GradientFallback />}>
+            <PortalScene progress={progress} />
+          </Suspense>
+        )}
+      </div>
 
       <div className="relative z-10 max-w-2xl mx-auto px-6">
         <motion.p
