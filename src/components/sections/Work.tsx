@@ -3,6 +3,8 @@
 import { motion, useScroll, useTransform, useMotionValueEvent } from "motion/react";
 import { useRef, useState, useEffect, Suspense } from "react";
 import dynamic from "next/dynamic";
+import PortalReveal from "@/components/visuals/PortalReveal";
+import { usePortalTrigger } from "@/lib/usePortalTrigger";
 
 const LatticeScene = dynamic(
   () => import("@/components/scenes/LatticeScene"),
@@ -50,6 +52,7 @@ export default function Work() {
   const sectionRef = useRef<HTMLElement>(null);
   const [progress, setProgress] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const { ref: portalRef, triggered } = usePortalTrigger(0.3);
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -74,14 +77,22 @@ export default function Work() {
       id="work"
       className="relative min-h-screen py-32 overflow-hidden bg-[#050d18]"
     >
-      <div className="absolute inset-0">
-        {reducedMotion ? (
-          <GradientFallback />
-        ) : (
-          <Suspense fallback={<GradientFallback />}>
-            <LatticeScene progress={progress} />
-          </Suspense>
-        )}
+      <div ref={portalRef} className="absolute inset-0">
+        <PortalReveal
+          trigger={triggered}
+          originX="50%"
+          originY="50%"
+          accentColor="#06b6d4"
+          duration={1000}
+        >
+          {reducedMotion ? (
+            <GradientFallback />
+          ) : (
+            <Suspense fallback={<GradientFallback />}>
+              <LatticeScene progress={progress} />
+            </Suspense>
+          )}
+        </PortalReveal>
       </div>
 
       <motion.div

@@ -3,6 +3,8 @@
 import { motion, useInView, useScroll, useTransform, useMotionValueEvent } from "motion/react";
 import { useRef, useEffect, useState, Suspense } from "react";
 import dynamic from "next/dynamic";
+import PortalReveal from "@/components/visuals/PortalReveal";
+import { usePortalTrigger } from "@/lib/usePortalTrigger";
 
 const PortalScene = dynamic(
   () => import("@/components/scenes/PortalScene"),
@@ -37,13 +39,18 @@ const milestones = [
   },
 ];
 
-function CountUp({ target }: { target: number }) {
+function CountUp({ target, onStart }: { target: number; onStart?: () => void }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.5 });
   const [value, setValue] = useState(0);
+  const firedRef = useRef(false);
 
   useEffect(() => {
     if (!inView) return;
+    if (!firedRef.current && onStart) {
+      firedRef.current = true;
+      onStart();
+    }
     const duration = 1500;
     const start = performance.now();
     const tick = (now: number) => {
@@ -53,7 +60,7 @@ function CountUp({ target }: { target: number }) {
       if (progress < 1) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-  }, [inView, target]);
+  }, [inView, target, onStart]);
 
   return (
     <span ref={ref} className="text-yellow-400 font-bold">
@@ -62,7 +69,7 @@ function CountUp({ target }: { target: number }) {
   );
 }
 
-const item = {
+const itemVariant = {
   hidden: { opacity: 0, y: 20 },
   show: { opacity: 1, y: 0, transition: { duration: 0.5 } },
 };
@@ -83,6 +90,8 @@ export default function Journey() {
   const sectionRef = useRef<HTMLElement>(null);
   const [progress, setProgress] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const { ref: portalRef, triggered: sectionTriggered } = usePortalTrigger(0.3);
+  const [milestonePulse, setMilestonePulse] = useState(false);
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -107,15 +116,38 @@ export default function Journey() {
       id="journey"
       className="relative min-h-screen py-32 overflow-hidden bg-[#0a0515]"
     >
-      <div className="absolute inset-0">
-        {reducedMotion ? (
-          <GradientFallback />
-        ) : (
-          <Suspense fallback={<GradientFallback />}>
-            <PortalScene progress={progress} />
-          </Suspense>
-        )}
+      <div ref={portalRef} className="absolute inset-0">
+        <PortalReveal
+          trigger={sectionTriggered}
+          originX="50%"
+          originY="30%"
+          accentColor="#a855f7"
+          duration={1000}
+        >
+          {reducedMotion ? (
+            <GradientFallback />
+          ) : (
+            <Suspense fallback={<GradientFallback />}>
+              <PortalScene progress={progress} />
+            </Suspense>
+          )}
+        </PortalReveal>
       </div>
+
+      {milestonePulse && (
+        <div className="absolute inset-0 pointer-events-none z-15">
+          <PortalReveal
+            trigger={milestonePulse}
+            originX="20%"
+            originY="45%"
+            accentColor="#eab308"
+            duration={800}
+            scale={0.4}
+          >
+            <div />
+          </PortalReveal>
+        </div>
+      )}
 
       <div className="relative z-10 max-w-2xl mx-auto px-6">
         <motion.p
@@ -131,7 +163,7 @@ export default function Journey() {
           {milestones.map((m, i) => (
             <motion.div
               key={i}
-              variants={item}
+              variants={itemVariant}
               initial="hidden"
               whileInView="show"
               viewport={{ once: true, amount: 0.3 }}
@@ -146,8 +178,13 @@ export default function Journey() {
               <p className="text-white/50 text-sm leading-relaxed">
                 {m.countUp ? (
                   <>
-                    Earned <CountUp target={m.countUp} /> from the Aptos
-                    airdrop — proof that conviction and early action pay off.
+                    Earned{" "}
+                    <CountUp
+                      target={m.countUp}
+                      onStart={() => setMilestonePulse(true)}
+                    />{" "}
+                    from the Aptos airdrop — proof that conviction and early
+                    action pay off.
                   </>
                 ) : (
                   m.desc

@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import dynamic from "next/dynamic";
 import { Suspense, useEffect, useState } from "react";
+import PortalReveal from "@/components/visuals/PortalReveal";
 
 const StarfieldScene = dynamic(
   () => import("@/components/scenes/StarfieldScene"),
@@ -11,7 +12,7 @@ const StarfieldScene = dynamic(
 
 const container = {
   hidden: {},
-  show: { transition: { staggerChildren: 0.15 } },
+  show: { transition: { staggerChildren: 0.15, delayChildren: 0.8 } },
 };
 
 const item = {
@@ -25,11 +26,14 @@ function GradientFallback({ bg }: { bg: string }) {
 
 export default function Hero() {
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setReducedMotion(
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     );
+    const timer = setTimeout(() => setMounted(true), 300);
+    return () => clearTimeout(timer);
   }, []);
 
   return (
@@ -38,17 +42,25 @@ export default function Hero() {
       className="relative min-h-screen flex items-center justify-center overflow-hidden bg-[#050510]"
     >
       <div className="absolute inset-0">
-        {reducedMotion ? (
-          <GradientFallback bg="radial-gradient(ellipse at 50% 30%, #0a2040 0%, #050510 70%)" />
-        ) : (
-          <Suspense
-            fallback={
-              <GradientFallback bg="radial-gradient(ellipse at 50% 30%, #0a2040 0%, #050510 70%)" />
-            }
-          >
-            <StarfieldScene />
-          </Suspense>
-        )}
+        <PortalReveal
+          trigger={mounted}
+          originX="50%"
+          originY="40%"
+          accentColor="#00c8ff"
+          duration={1200}
+        >
+          {reducedMotion ? (
+            <GradientFallback bg="radial-gradient(ellipse at 50% 30%, #0a2040 0%, #050510 70%)" />
+          ) : (
+            <Suspense
+              fallback={
+                <GradientFallback bg="radial-gradient(ellipse at 50% 30%, #0a2040 0%, #050510 70%)" />
+              }
+            >
+              <StarfieldScene />
+            </Suspense>
+          )}
+        </PortalReveal>
       </div>
 
       <motion.div

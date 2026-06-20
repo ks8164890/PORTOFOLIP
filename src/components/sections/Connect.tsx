@@ -4,6 +4,8 @@ import { motion } from "motion/react";
 import { Suspense, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { LINKS } from "@/lib/links";
+import PortalReveal from "@/components/visuals/PortalReveal";
+import { usePortalTrigger } from "@/lib/usePortalTrigger";
 
 const OrbitScene = dynamic(
   () => import("@/components/scenes/OrbitScene"),
@@ -64,6 +66,7 @@ function GradientFallback() {
 
 export default function Connect() {
   const [reducedMotion, setReducedMotion] = useState(false);
+  const { ref: portalRef, triggered } = usePortalTrigger(0.3);
 
   useEffect(() => {
     setReducedMotion(
@@ -76,14 +79,22 @@ export default function Connect() {
       id="connect"
       className="relative min-h-screen py-32 flex items-center overflow-hidden bg-[#040d12]"
     >
-      <div className="absolute inset-0">
-        {reducedMotion ? (
-          <GradientFallback />
-        ) : (
-          <Suspense fallback={<GradientFallback />}>
-            <OrbitScene />
-          </Suspense>
-        )}
+      <div ref={portalRef} className="absolute inset-0">
+        <PortalReveal
+          trigger={triggered}
+          originX="50%"
+          originY="50%"
+          accentColor="#14b8a6"
+          duration={1000}
+        >
+          {reducedMotion ? (
+            <GradientFallback />
+          ) : (
+            <Suspense fallback={<GradientFallback />}>
+              <OrbitScene />
+            </Suspense>
+          )}
+        </PortalReveal>
       </div>
 
       <motion.div
